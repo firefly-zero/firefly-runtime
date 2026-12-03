@@ -129,6 +129,11 @@ impl ParsedImage<'_> {
             height += p.y;
             p.y = 0;
         }
+        if top < 0 {
+            height += top;
+            p.y += top;
+            top = 0;
+        }
 
         // Adjust bottom boundaries.
         {
@@ -145,6 +150,9 @@ impl ParsedImage<'_> {
                 }
             }
         }
+        if height <= 0 {
+            return;
+        }
         let bottom = top + height;
         if bottom < 0 {
             return;
@@ -155,6 +163,11 @@ impl ParsedImage<'_> {
             left -= p.x;
             width += p.x;
             p.x = 0;
+        }
+        if left < 0 {
+            p.x += left;
+            width += left;
+            left = 0;
         }
 
         // Adjust right boundaries.
@@ -170,6 +183,9 @@ impl ParsedImage<'_> {
                     return;
                 }
             }
+        }
+        if width <= 0 {
+            return;
         }
         let right = left + width;
         if right < 0 {
