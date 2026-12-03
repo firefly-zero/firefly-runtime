@@ -821,6 +821,14 @@ pub(crate) fn unset_canvas(mut caller: C) {
 
 const IMG_HEADER: usize = 4;
 
+/// Tile the given screen area with the provided image.
+pub(crate) fn draw_tile(mut caller: C, ptr: u32, len: u32, x: i32, y: i32, w: i32, h: i32) {
+    let state = caller.data_mut();
+    state.called = "graphics.draw_tile";
+
+    draw_tile_inner(caller, ptr, len, x, y, w, h, None);
+}
+
 /// Tile the given screen area with the provided sub-image.
 pub(crate) fn draw_sub_tile(
     mut caller: C,
@@ -838,8 +846,26 @@ pub(crate) fn draw_sub_tile(
     sub_height: u32,
 ) {
     let state = caller.data_mut();
-    state.called = "graphics.draw_nine_slice";
+    state.called = "graphics.draw_sub_tile";
 
+    let sub_point = Point::new(sub_x, sub_y);
+    let sub_size = Size::new(sub_width, sub_height);
+    let sub = Rectangle::new(sub_point, sub_size);
+    draw_tile_inner(caller, ptr, len, x, y, w, h, Some(sub));
+}
+
+fn draw_tile_inner(
+    mut caller: C,
+    ptr: u32,
+    len: u32,
+    // Screen area to fill.
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    // Image sub-region to use.
+    sub: Option<Rectangle>,
+) {
     // Retrieve the raw data from memory.
     let state = caller.data_mut();
     let Some(memory) = state.memory else {
@@ -863,34 +889,35 @@ pub(crate) fn draw_sub_tile(
         return;
     }
 
-    if !(w as u32).is_multiple_of(sub_width) {
-        state.log_error("area width must be a multiple of sib-image width");
-        return;
-    }
-    if !(h as u32).is_multiple_of(sub_height) {
-        state.log_error("area width must be a multiple of sub-image height");
-        return;
-    }
-
     // TODO: support canvas
     if state.canvas.is_some() {
         state.log_error("images cannot be drawn on canvas yet");
         return;
     }
 
-    let sub_point = Point::new(sub_x, sub_y);
-    let sub_size = Size::new(sub_width, sub_height);
-    let sub = Rectangle::new(sub_point, sub_size);
-
     let image = ParsedImage {
         bytes: image_bytes,
         width,
         transp,
-        sub: Some(sub),
+        sub,
     };
 
-    for px in (x..x + w).step_by(sub_width as _) {
-        for py in (y..y + h).step_by(sub_height as _) {
+    let (step_x, step_y) = if let Some(sub) = sub {
+        (sub.size.width as usize, sub.size.height as usize)
+    } else {
+        (w as usize, h as usize)
+    };
+    if !(w as usize).is_multiple_of(step_x) {
+        state.log_error("area width must be a multiple of tile width");
+        return;
+    }
+    if !(h as usize).is_multiple_of(step_y) {
+        state.log_error("area width must be a multiple of tile height");
+        return;
+    }
+
+    for px in (x..x + w).step_by(step_x) {
+        for py in (y..y + h).step_by(step_y) {
             let point = Point::new(px, py);
             image.render(point, &mut state.frame);
         }
