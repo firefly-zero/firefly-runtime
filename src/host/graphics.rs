@@ -64,6 +64,7 @@ pub(crate) fn set_color(mut caller: C, index: u32, r: u32, g: u32, b: u32) {
     state.frame.palette[index as usize - 1] = Rgb16::from_rgb(r as u16, g as u16, b as u16);
 }
 
+/// Replace a color on the frame/canvas with another color.
 pub(crate) fn replace_color(mut caller: C, c1: i32, c2: i32) {
     let state = caller.data_mut();
     state.called = "graphics.replace_color";
@@ -94,6 +95,7 @@ fn replace_color_in<D: FireflyDrawTarget>(target: &mut D, old: u8, new: u8) {
     }
 }
 
+/// Swap two colors on the frame/canvas.
 pub(crate) fn swap_colors(mut caller: C, c1: i32, c2: i32) {
     let state = caller.data_mut();
     state.called = "graphics.swap_colors";
