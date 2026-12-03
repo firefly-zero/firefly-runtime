@@ -299,8 +299,10 @@ where
         if self.fast_frames >= FPS {
             self.render_every = (self.render_every - 1).max(1);
             self.fast_frames = 0;
+            self.lagging_frames = 0;
         } else if self.lagging_frames >= FPS {
             self.render_every = (self.render_every + 1).min(8);
+            self.fast_frames = 0;
             self.lagging_frames = 0;
         }
         self.delay();
